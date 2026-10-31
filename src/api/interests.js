@@ -12,13 +12,17 @@ export const addInterests = (sourceUrl, interests) =>
     .post("/usr/add_interests", { source_url: sourceUrl, interests })
     .then((r) => r.data);
 
-// Remove one interest by id
-// WARNING: the backend endpoint is still a stub and returns a 500 error (bug 5)
+// Everything the user has added, split into two lists:
+//   saved:     [{ source_url, domain, interests: [{ id, description }] }]
+//   non_saved: [{ source_url, domain, interests: [{ status, description }] }]
+// (the backend path really has "usr" twice)
+export const getUserDetails = () =>
+  api.get("/usr/usr/details").then((r) => r.data);
+
+// Remove one interest by id (only "saved" interests have an id)
+// Not tested: the older backend version crashed with a 500 here, and the
+// "interest_id" field name is a guess until we check the InterestDeleteRequest schema
 export const removeInterest = (interestId) =>
   api
     .post("/usr/remove_interest", { interest_id: interestId })
     .then((r) => r.data);
-
-// Not available yet: the backend has no endpoint to list a user's interests (bug 6).
-// When it's added, it will probably look like this:
-// export const listInterests = () => api.get("/usr/interests").then((r) => r.data);

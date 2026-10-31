@@ -1,92 +1,96 @@
-// src/components/InterestChips.jsx
-import { useState } from "react";
+import { useId, useState } from "react";
 import { INTEREST_MIN, INTEREST_MAX } from "../api/interests";
-import Input from "./Input";
-import Button from "./Button";
 
 export default function InterestChips({ interests, onChange }) {
+  const id = useId(); // links the label to the input
   const [text, setText] = useState("");
   const [error, setError] = useState("");
 
-  const add = () => {
+  // Add the typed sentence as a new interest
+  const addInterest = () => {
     const value = text.trim();
-
-    // Length rules come from the backend limits
     if (value.length < INTEREST_MIN) {
-      setError(`Write at least ${INTEREST_MIN} characters.`);
+      setError(`Use at least ${INTEREST_MIN} characters.`);
       return;
     }
-    if (value.length > INTEREST_MAX) {
-      setError(`Keep it under ${INTEREST_MAX} characters.`);
-      return;
-    }
-    // Block duplicates, ignoring case
     if (interests.some((i) => i.toLowerCase() === value.toLowerCase())) {
       setError("You already added that one.");
       return;
     }
-
     onChange([...interests, value]);
     setText("");
     setError("");
   };
 
-  const remove = (index) => {
-    onChange(interests.filter((_, i) => i !== index));
-  };
+  const removeInterest = (value) => onChange(interests.filter((i) => i !== value));
 
+  // Enter adds the interest instead of submitting the whole form
   const handleKeyDown = (e) => {
-    // Enter adds the chip and must not submit the parent form
     if (e.key === "Enter") {
       e.preventDefault();
-      add();
+      addInterest();
     }
   };
 
   return (
     <div>
-      <div className="flex items-end gap-2">
-        <div className="flex-1">
-          <Input
-            label="What should we look for?"
-            placeholder="e.g. Exam date sheet or result announcements"
-            value={text}
-            onChange={(e) => {
-              setText(e.target.value);
-              if (error) setError("");
-            }}
-            onKeyDown={handleKeyDown}
-            error={error}
-          />
-        </div>
-        <Button type="button" variant="secondary" onClick={add}>
+      <label htmlFor={id} className="mb-1 block text-sm font-medium text-white/80">
+        What should we look for?
+      </label>
+
+      <div className="flex gap-2">
+        <input
+          id={id}
+          value={text}
+          maxLength={INTEREST_MAX}
+          onChange={(e) => {
+            setText(e.target.value);
+            setError("");
+          }}
+          onKeyDown={handleKeyDown}
+          placeholder="e.g. Exam date sheet or result announcements"
+          aria-invalid={!!error}
+          className={`min-w-0 flex-1 rounded-lg border bg-white/5 px-3 py-2.5 text-base text-white caret-white outline-none transition placeholder:text-white/40 focus:ring-2 sm:text-sm ${
+            error
+              ? "border-red-400 focus:ring-red-300/30"
+              : "border-white/20 focus:border-white/50 focus:ring-white/20"
+          }`}
+        />
+
+        {/* type="button" so it never submits the form; dimmed only while the box is empty */}
+        <button
+          type="button"
+          onClick={addInterest}
+          disabled={!text.trim()}
+          className="shrink-0 rounded-full bg-white px-5 text-sm font-medium text-black transition hover:bg-white/90 disabled:cursor-not-allowed disabled:opacity-40"
+        >
           Add
-        </Button>
+        </button>
       </div>
 
-      {/* Live counter, turns red past the limit */}
-      <p
-        className={`mt-1 text-xs ${
-          text.length > INTEREST_MAX ? "text-red-600" : "text-gray-400"
-        }`}
-      >
+      <p className="mt-1 text-xs text-white/50">
         {text.length}/{INTEREST_MAX}
       </p>
+      {error && (
+        <p role="alert" className="mt-1 text-sm text-red-300">
+          {error}
+        </p>
+      )}
 
-      {/* Added interests */}
+      {/* Added interests: translucent chips with light text, readable on the dark card */}
       {interests.length > 0 && (
         <ul className="mt-3 flex flex-wrap gap-2">
-          {interests.map((interest, index) => (
+          {interests.map((value) => (
             <li
-              key={interest}
-              className="flex max-w-full items-center gap-2 rounded-full bg-gray-100 py-1 pl-3 pr-1 text-sm"
+              key={value}
+              className="inline-flex max-w-full items-center gap-1 rounded-full border border-white/20 bg-white/10 py-1.5 pl-3 pr-1.5 text-sm text-white"
             >
-              <span className="truncate">{interest}</span>
+              <span className="min-w-0 break-words">{value}</span>
               <button
                 type="button"
-                onClick={() => remove(index)}
-                aria-label={`Remove ${interest}`}
-                className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-gray-500 hover:bg-gray-200"
+                onClick={() => removeInterest(value)}
+                aria-label={`Remove ${value}`}
+                className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-white/70 hover:bg-white/20 hover:text-white"
               >
                 ×
               </button>

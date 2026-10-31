@@ -3,12 +3,14 @@ import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import Button from "./Button";
 
-// links = [{ label, href }]; variant = "light" | "dark"
+// links = [{ label, href }]; variant = "light" | "dark" | "glass"
+// glass = see-through bar that blends into the page background (used on the Dashboard)
 export default function Navbar({ links = [], variant = "light" }) {
   const { user, loading, logout } = useAuth();
   const navigate = useNavigate();
   const [loggingOut, setLoggingOut] = useState(false);
-  const dark = variant === "dark";
+  const glass = variant === "glass";
+  const dark = variant === "dark" || glass; // glass reuses all the dark text styles
 
   const handleLogout = async () => {
     setLoggingOut(true);
@@ -21,7 +23,9 @@ export default function Navbar({ links = [], variant = "light" }) {
   };
 
   // Style sets for each variant
-  const header = dark
+  const header = glass
+    ? "border-white/10 bg-neutral-800/60 text-white"
+    : dark
     ? "border-white/10 bg-black/80 text-white"
     : "border-gray-200 bg-white/90 text-gray-900";
   const linkStyle = dark
@@ -33,6 +37,11 @@ export default function Navbar({ links = [], variant = "light" }) {
   const getStarted = dark
     ? "rounded-full border border-white/30 px-3 py-1 text-xs sm:px-4 sm:py-1.5 sm:text-sm font-medium text-white hover:bg-white/10 whitespace-nowrap shrink-0"
     : "rounded-lg bg-blue-600 px-3 py-1.5 text-xs sm:px-4 sm:py-2 sm:text-sm font-medium text-white hover:bg-blue-700 whitespace-nowrap shrink-0";
+
+  // Log out button: light text on the dark bars (the "!" makes it win over Button's own colours)
+  const logoutStyle = dark
+    ? "rounded-full! border-white/30! px-3! py-1.5! text-xs! text-white! hover:bg-white/10! sm:text-sm!"
+    : "";
 
   return (
     <header className={`sticky top-0 z-40 border-b backdrop-blur ${header}`}>
@@ -66,7 +75,12 @@ export default function Navbar({ links = [], variant = "light" }) {
               >
                 {user.email}
               </span>
-              <Button variant="secondary" loading={loggingOut} onClick={handleLogout}>
+              <Button
+                variant="secondary"
+                loading={loggingOut}
+                onClick={handleLogout}
+                className={logoutStyle}
+              >
                 Log out
               </Button>
             </>
