@@ -1,521 +1,318 @@
-# Notify (Frontend)
+<div align="center">
 
-Notify lets people add a web page (a notice board, announcements page, and so on) and describe in plain English what they are waiting for. When something on the page matches, they get an email.
+# 🔔 Notify
 
-This repo is the React frontend. The backend is a separate FastAPI service.
+**Tell us what you're waiting for. We'll email you when it shows up.**
 
-## Contents
+Paste a link to any web page, describe what you care about in plain English,<br/>
+and get an email the moment something on that page matches.
 
-- [Tech stack](#tech-stack)
-- [Getting started](#getting-started)
-- [Project structure](#project-structure)
-- [Notes on each file](#notes-on-each-file)
-  - [1. Foundation: proxy and API layer](#1-foundation-proxy-and-api-layer)
-  - [2. Auth state and routing](#2-auth-state-and-routing)
-  - [3. Reusable components](#3-reusable-components)
-  - [4. Pages](#4-pages)
-- [Status](#status)
+![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=white)
+![Vite](https://img.shields.io/badge/Vite-8-646CFF?logo=vite&logoColor=white)
+![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-4-06B6D4?logo=tailwindcss&logoColor=white)
+![React Router](https://img.shields.io/badge/React_Router-7-CA4245?logo=reactrouter&logoColor=white)
+![Axios](https://img.shields.io/badge/Axios-1.x-5A29E4?logo=axios&logoColor=white)
+![Deploy](https://img.shields.io/badge/Deploy-Vercel-000000?logo=vercel&logoColor=white)
+
+</div>
+
+> This repository is the **React frontend**. The backend is a separate **FastAPI** service
+> hosted at `https://notifyme.fastapicloud.dev` (base path `/api/v1`).
 
 ---
 
-## Tech stack
+## 📑 Table of Contents
 
-- React with Vite
-- Tailwind CSS v4
-- React Router
-- Axios
-- Backend: FastAPI (`https://notifyme.fastapicloud.dev`, base path `/api/v1`)
+- [What is Notify?](#-what-is-notify)
+- [Features](#-features)
+- [Tech Stack](#-tech-stack)
+- [Getting Started](#-getting-started)
+- [Project Structure](#-project-structure)
+- [How It Works](#-how-it-works)
+- [Routes](#-routes)
+- [API Reference](#-api-reference)
+- [Scripts](#-scripts)
+- [Deployment](#-deployment)
+- [Status & Roadmap](#-status--roadmap)
+- [Development Notes](#-development-notes)
 
-## Getting started
+---
+
+## 💡 What is Notify?
+
+Many useful pages (college notice boards, government portals, job listings, announcement
+pages) have no "notify me" button. You have to keep checking them by hand.
+
+With Notify you:
+
+1. **Paste** the page link.
+2. **Describe** what you care about, e.g. *"Tell me when driving licence renewal appointments open up."*
+3. **Get an email** when something on the page matches.
+
+## ✨ Features
+
+- 📧 **Email-OTP signup**: a 3-step flow (email → OTP → password) with an expiry timer and a resend cooldown
+- 🔐 **Sign in** with email and password, or **Continue with Google**
+- ♻️ **Silent session restore**: reopen the site and you are still logged in
+- 🛡️ **Protected routes**: private pages redirect to sign-in, then bring you back
+- 🎯 **Interest chips**: add several plain-English interests per source (5–200 characters each)
+- 📡 **Live source tracking**: the dashboard polls the backend and shows each source as *Being set up* or *Active*
+- 📱 **Responsive** glass-style UI with a dark theme
+
+## 🧰 Tech Stack
+
+| Layer | Tool | Why |
+|---|---|---|
+| UI | **React 19** | Component-based interface |
+| Build / dev server | **Vite 8** | Fast startup and hot reload |
+| Routing | **React Router 7** | Page navigation without full reloads |
+| Styling | **Tailwind CSS 4** | Utility classes written directly in JSX |
+| HTTP | **Axios** | Shared client with interceptors for tokens |
+| Linting | **oxlint** | Quick checks for common mistakes |
+| Hosting | **Vercel** | Static hosting plus API rewrites |
+
+Written in plain JavaScript (JSX), without TypeScript.
+
+## 🚀 Getting Started
+
+### Prerequisites
+
+- [Node.js](https://nodejs.org/) (a recent LTS version) and npm
+- An internet connection (the app talks to the hosted backend)
+
+### Install and run
 
 ```bash
+# 1. Install dependencies
 npm install
+
+# 2. Create a .env file next to package.json (see below)
+
+# 3. Start the dev server
 npm run dev
 ```
 
-Create a `.env` file next to `package.json`:
+Open the URL Vite prints, normally **http://localhost:5173**.
 
-```
+### Environment variables
+
+Create a `.env` file in the project root:
+
+```env
 VITE_API_URL=/api/v1
 ```
 
-Restart `npm run dev` after any change to `.env` or `vite.config.js`. Vite only reads them at startup.
+> ⚠️ Vite reads `.env` and `vite.config.js` only at startup. **Restart `npm run dev` after changing either.**
 
-## Project structure
+If `VITE_API_URL` is missing, requests go to `/auth/refresh` instead of `/api/v1/auth/refresh` and the dev server answers 404.
+
+## 🗂️ Project Structure
 
 ```text
 .
-├── vite.config.js            proxy: /api -> backend
-├── .env                      VITE_API_URL=/api/v1
-└── src
-    ├── main.jsx
-    ├── App.jsx
-    ├── index.css
-    ├── api
-    │   ├── client.js         shared axios instance
-    │   ├── auth.js           signin, signup, refresh, logout
-    │   └── interests.js      add interests
-    ├── context
-    │   └── AuthContext.jsx
-    ├── hooks
-    │   └── useCountdown.js
-    ├── components
-    │   ├── ProtectedRoute.jsx
-    │   ├── Button.jsx
-    │   ├── Input.jsx
-    │   ├── OtpInput.jsx
-    │   ├── Spinner.jsx
-    │   ├── Navbar.jsx
-    │   ├── InterestChips.jsx
-    │   ├── Toast.jsx
-    │   ├── AuthLayout.jsx
-    │   ├── Hero.jsx
-    │   ├── AlertDemo.jsx
-    │   ├── Guide.jsx
-    │   └── Faq.jsx
-    └── pages
-        ├── Landing.jsx
-        ├── Signup.jsx
-        ├── Signin.jsx
-        ├── Dashboard.jsx
-        └── NotFound.jsx
+├── index.html                 # The single HTML page; loads src/main.jsx
+├── vite.config.js             # Vite config + dev proxy: /api → backend
+├── vercel.json                # Production rewrites (API + SPA fallback)
+├── .env                       # VITE_API_URL=/api/v1
+├── docs/
+│   └── DEVELOPMENT_NOTES.md   # Original learning notes
+├── public/                    # Static files (favicon, icons)
+└── src/
+    ├── main.jsx               # Entry point
+    ├── App.jsx                # Route table
+    ├── index.css              # Tailwind entry
+    │
+    ├── api/                   # Everything that talks to the backend
+    │   ├── client.js          # Shared axios instance + auto token refresh
+    │   ├── auth.js            # sendOtp, verifyOtp, register, signin, refresh, getMe, logout
+    │   └── interests.js       # addInterests, getUserDetails, removeInterest
+    │
+    ├── context/
+    │   └── AuthContext.jsx    # Global auth state: user, loading, login, logout
+    │
+    ├── hooks/
+    │   └── useCountdown.js    # Timer for OTP expiry and resend cooldown
+    │
+    ├── utils/
+    │   └── getName.js         # "dhruv@gmail.com" → "dhruv"
+    │
+    ├── pages/                 # One file per screen
+    │   ├── Landing.jsx        # Public home page
+    │   ├── Signup.jsx         # 3-step OTP signup
+    │   ├── Signin.jsx         # Email/password + Google
+    │   ├── AuthCallback.jsx   # Where Google sign-in returns to
+    │   ├── Dashboard.jsx      # Add a source + see your sources (private)
+    │   └── NotFound.jsx       # 404
+    │
+    └── components/            # Reusable pieces
+        ├── Button, Input, OtpInput, Spinner, Toast, InterestChips
+        ├── Navbar, Backdrop, AuthLayout, ProtectedRoute
+        ├── Hero, AlertDemo, Guide, Faq        # Landing sections
+        └── SourcesList.jsx                    # "Your sources" with live status
 ```
 
----
+## ⚙️ How It Works
 
-## Notes on each file
-
-## 1. Foundation: proxy and API layer
-
-### created vite.config.js
-
-- using proxy - because when our frontend call direactly the api on different server - browser decline the request beacause of CORS .
-- proxy work as a middlleman - to avoid cors.
+### Startup
 
 ```text
-[React App] ──(fetch /api/login)──> [Vite Dev Server (localhost)] ──(Forward)──> [Real Backend (fastapicloud.dev)]
+index.html
+   └─ src/main.jsx
+        └─ StrictMode
+             └─ BrowserRouter        (URL navigation)
+                  └─ AuthProvider    (restores the session)
+                       └─ App        (routes)
 ```
 
-### client.js
+On load, `AuthProvider` calls `/auth/refresh`. If the browser holds a valid refresh cookie, the app
+gets a fresh access token and loads the user. If not, the user is treated as logged out. While this
+check runs, `loading` is `true`, so private pages don't flash the wrong content.
 
-- Where we are
-- Every page in the app (signup, signin, dashboard) needs to talk to the backend. If each page wrote its own request code, we'd repeat the same things everywhere: the base URL, the login token, and what to do when the token expires. So we build one shared axios instance that does this for everything.
-- when auth.js calls the api so the client.js work as a --  "samrt security guard or auto fixer" -- before sending request to vite.cofing.js  and after getting the response.
+### Authentication and tokens
+
+| Token | Where it lives | Purpose |
+|---|---|---|
+| **Access token** | In memory only (a variable in `client.js`) | Sent as `Authorization: Bearer …` on every request |
+| **Refresh token** | HTTP-only cookie set by the backend | Gets a new access token when the old one expires |
+
+Keeping the access token in memory, and the refresh token in a cookie JavaScript can't read, makes it harder for scripts to steal either one.
 
 ```text
-[ Browser / Frontend ]                              [ Backend Server ]
-         │                                                  │
-         │─── 1. Login (Email + Password) ─────────────────>│
-         │                                                  │
-         │<── 2. Returns Access Token (JSON) ───────────────│
-         │    + Sets Refresh Token (HTTP-Only Cookie)      │
-         │                                                  │
-         │   (15 Minutes Pass... Access Token Expires)      │
-         │                                                  │
-         │─── 3. Get Data (/usr/me + Expired Access Token)─>│
-         │<── 4. Error 401 Unauthorized ────────────────────│
-         │                                                  │
-         │─── 5. Auto Call (/auth/refresh + Cookie) ───────>│
-         │<── 6. Returns New Access Token ──────────────────│
-         │                                                  │
-         │─── 7. Retry Get Data (/usr/me + New Token) ─────>│
-         │<── 8. Success 200 OK (User Data) ────────────────│
+Browser                                              Backend
+   │── 1. Sign in (email + password) ───────────────────▶│
+   │◀── 2. Access token (JSON) + refresh cookie ─────────│
+   │                                                     │
+   │        … the access token expires …                 │
+   │                                                     │
+   │── 3. GET /usr/me (expired token) ──────────────────▶│
+   │◀── 4. 401 Unauthorized ─────────────────────────────│
+   │── 5. POST /auth/refresh (cookie) ──────────────────▶│
+   │◀── 6. New access token ─────────────────────────────│
+   │── 7. Retry GET /usr/me (new token) ────────────────▶│
+   │◀── 8. 200 OK ───────────────────────────────────────│
 ```
 
-- Access token - sending with the every api call to the backend for proof
-- Refresh Token - after access token expires
+`client.js` does steps 3–7 automatically through an axios response interceptor:
+
+- It retries each failed request **only once**, so there are no infinite loops.
+- If many requests fail together, they **share a single refresh call**.
+- If the refresh fails, it fires an `auth:logout` event and the app logs the user out.
+
+### Protected routes
 
 ```text
-1. Login/Signup   ──>   2. Normal API Call   ──>   3. Token Expire (401 Error)   ──>   4. Auto Refresh & Retry
-
-
-
-
+User opens /dashboard
+        │
+ ProtectedRoute ── loading? ──▶ show spinner
+        │
+   ┌────┴─────┐
+ user exists  no user
+   │            │
+ show page   redirect to /signin (remembers where you were going)
 ```
 
-
-
-### auth.js
-
-- why - we using this to avoid the messy code in login or singup
-- what - its woking as a bridge between the frontend and backend
+### Signup flow
 
 ```text
-[React UI Component] ──(1) Calls getMe() / signin()──> [authService.js]
-                                                              │
-                                                     (2) Runs api.get() / api.post()
-                                                              │
-                                                              ▼
-                                                        [client.js]
-                                                              │
-                                                 (3) Attaches Bearer Token & Cookies
-                                                              │
-                                                              ▼
-                                                      [Backend Server]
+Step 1: Email ──▶ Step 2: 6-digit OTP (60 s expiry) ──▶ Step 3: Password ──▶ auto-login ──▶ /dashboard
+                  └─ resend cooldown: 120 s
 ```
 
-### interest.js
-
-- why
-  - Web Scraper & Notice Tracker Feature
-
----
-
-## 2. Auth state and routing
-
-### Authcontext.jsx
-
-- why
-  - global state management - using context api - to avoid prop drilling .
-  - auto-login session .
-- what
-  - state variables - user data .
-  - gloabal auth action - sign in the user and save the access token
+### Google sign-in
 
 ```text
-[ App Launch / Refresh ]
-           │
-           ▼
-[ AuthProvider useEffect ] ──> Calls authApi.refresh()
-                                         │
-                 ┌───────────────────────┴───────────────────────┐
-                 ▼                                               ▼
-          (Session Valid)                               (Session Expired)
-                 │                                               │
-  1. setAccessToken(token)                                1. setUser(null)
-  2. setUser(getMe())                                     2. setLoading(false)
-  3. setLoading(false)                                           │
-                 │                                               ▼
-                 ▼                                      [ Protected Routes ]
-        [ Render React App ] ───(useAuth Hook)───>     (Redirect to /login)
+"Continue with Google" ──▶ backend /auth/google ──▶ Google consent
+        ──▶ backend sets refresh cookie ──▶ redirect to /auth/callback
+        ──▶ AuthProvider silent refresh ──▶ success: /dashboard
+                                            failure: /signin with an error message
 ```
 
-### ProtectedRoute.jsx
+### Dashboard
 
-- why
-  - Unauthorized Access Protection:  to avoid the accessing the - localhost:5173/dashboard .
-  - Smooth User Experience (UX).
-  - Prevent Page Flickering.
-- what
-  - Unauthenticated User - if the user is null it will show the  sign in page.
+1. You enter a **page URL** (http/https only) and at least one **interest**.
+2. The app calls `POST /usr/add_interests`. A `200` only means the job is **queued**.
+3. `SourcesList` polls `GET /usr/usr/details` every 10 seconds.
+4. Sources show as **Being set up** until the backend finishes, then **Active**.
+
+## 🧭 Routes
+
+| Path | Page | Access |
+|---|---|---|
+| `/` | Landing | Public |
+| `/signup` | Signup | Public |
+| `/signin` | Signin | Public |
+| `/auth/callback` | AuthCallback | Public (Google return) |
+| `/dashboard` | Dashboard | 🔒 Logged-in users only |
+| `*` | NotFound | Public |
+
+## 🔌 API Reference
+
+All paths are relative to `/api/v1`.
+
+| Method | Path | Used for |
+|---|---|---|
+| POST | `/auth/signup/send-otp` | Email a 6-digit code |
+| POST | `/auth/signup/verify-otp` | Check the code, returns a token |
+| POST | `/auth/signup/register` | Create the account |
+| POST | `/auth/signin` | Sign in (form-encoded, email goes in `username`) |
+| POST | `/auth/refresh` | New access token from the cookie |
+| GET | `/auth/google` | Start Google sign-in (full-page redirect) |
+| GET | `/usr/me` | Current user `{ user_id, email }` |
+| GET | `/usr/logout` | Clear the refresh token and cookie |
+| POST | `/usr/add_interests` | Add a source URL and its interests |
+| GET | `/usr/usr/details` | List your sources (`saved` and `non_saved`) |
+| POST | `/usr/remove_interest` | Remove one interest *(not yet tested)* |
+
+> The backend really does use `usr` (not `user`), and `usr/usr/details` has it twice. `logout` is a `GET`.
+
+### Why a proxy?
+
+Browsers block pages from calling a different domain unless that server allows it (**CORS**).
+So the app calls its own origin at `/api/...` and something forwards the request:
 
 ```text
-[ User visits /dashboard ]
-           │
-           ▼
-   [ ProtectedRoute ] ───(is loading true?)───► [ Render "Loading..." ]
-           │
-  (loading = false)
-           │
- ┌─────────┴─────────┐
- ▼                   ▼
-[ user exists ]    [ user is null ]
- │                   │
- ▼                   ▼
-[ Render Dashboard ] [ Redirect to /signin with state: { from: /dashboard } ]
+React app ──▶ /api/v1/...  ──▶  Vite dev server (dev)  ──▶  notifyme.fastapicloud.dev
+                            └─▶  Vercel rewrite  (prod)  ──▶  notifyme.fastapicloud.dev
 ```
 
-### App.jsx
+## 📜 Scripts
 
-- why
-  - Centralized Client-Side Routing
-  - Explicitly separate pages
-  - Fallback Page (404 Handling)
+| Command | What it does |
+|---|---|
+| `npm run dev` | Start the dev server with hot reload |
+| `npm run build` | Create a production build in `dist/` |
+| `npm run preview` | Serve the production build locally |
+| `npm run lint` | Run oxlint |
 
-```text
-[ main.jsx / index.js ]
-                                     │
-                                     ▼
-                            [ AuthProvider ]  (AuthContext.jsx)
-                                     │
-                                     ▼
-                             [ BrowserRouter ]
-                                     │
-                                     ▼
-                                [ App.jsx ]
-                                     │
-         ┌───────────────────────────┼───────────────────────────┐
-         ▼                           ▼                           ▼
-  [ Public Pages ]          [ ProtectedRoute ]            [ 404 Page ]
-(/, /signin, /signup)                │                     (NotFound.jsx)
-                                     ▼
-                              [ Dashboard ]
-                                     │
-                                     ▼
-                          [ authService / interests ]
-                                     │
-                                     ▼
-                            [ client.js (Axios) ]
-                                     │
-                                     ▼
-                           [ vite.config.js Proxy ]
-                                     │
-                                     ▼
-                             [ Backend Server ]
-```
+## ☁️ Deployment
 
-### Main.jsx
+The project is set up for **Vercel**. `vercel.json` does two things:
 
-- why
-  - DOM Mounting
-  - it will wrap react router and authentication context at the top leverl to access(Landing, Signin, Signup, Dashboard, etc)
-- what
-  - strictmode - detect bugs
-  - BrowserRouter - url navigation
-  - AuthProvider
+- Forwards `/api/*` to the backend, the production equivalent of the dev proxy.
+- Sends every other path to `index.html`, so client-side routes like `/dashboard` work on refresh.
 
-```text
-[ StrictMode ]
-     └── [ BrowserRouter ]
-              └── [ AuthProvider ]
-                       └── [ App ]
-```
+Set `VITE_API_URL=/api/v1` in the Vercel project's environment variables.
 
----
+## 🧪 Status & Roadmap
 
-## 3. Reusable components
+**Working**
 
-### Button.jsx
+- [x] OTP signup
+- [x] Email/password sign-in
+- [x] Silent session restore and automatic token refresh
+- [x] Google sign-in redirect and callback page
+- [x] Add a source with interests
+- [x] Live source status list
 
-- why
-  - DRY Principle (Don't Repeat Yourself)
-  - Built-in Loading State
-  - Consistent UI/Design System
+**To do**
 
-### Input.jsx
+- [ ] Fill in the FAQ answers and the contact email on the landing page (`TODO` markers remain)
+- [ ] Test and finish `removeInterest` (the request field name is still a guess)
+- [ ] Remove the temporary `SHOW_DEBUG` panel in `SourcesList.jsx`
+- [ ] Finish the Google backend callback: create the user if new, set the refresh cookie, then redirect to the frontend
+- [ ] Add tests
 
-- why
-  - DRY & Reusability
-  - Built-in Accessibility
-  - Dynamic Error Styling
+## 📝 Development Notes
 
-### otpinput.jsx
-
-- why
-  - Great User Experience (UX).
-  - Auto Focus Navigation.
-  - Copy-Paste & Mobile Auto-Fill Support.
-
-- updates
-  - otp box error solved
-### useCountdown.js
-
-- why
-  - OTP Resend Cooldown
-  - No Clock Drift (Accuracy)
-
-### spinner.jsx
-
-- why
-  - Consistent Loading Indicator
-  - Flexible Sizes
-  - Full-Screen Layout Built-in
-
-### Navbar.jsx
-
-- why
-  - Global Site Navigation
-  - Context-Aware Logo Linking
-  - Session Termination (Logout)
-
-### interestedChips.jsx
-
-- why
-  - Multi-Item Input UI
-  - Real-Time Validation
-  - Form Submissions Protection
-
-### Toast.jsx
-
-- why
-  - Global Non-Blocking Feedback - ("Source added successfully" ya "Connection failed")
-  - Auto-Dismiss & Clean Memory
-  - App-Wide Custom Hook
-
-### Landing page components
-
-The landing page is split into small components, and `Landing.jsx` puts them together.
-
-- Hero.jsx - dark hero with the animated columns, title and main call to action
-- AlertDemo.jsx - example of what you add and the email you get, plus the before/after comparison
-- Guide.jsx - "How it works" steps and example interests
-- Faq.jsx - questions and the final call to action
-
-### AuthLayout.jsx
-
-- why
-  - Shared dark background (the same columns as the landing hero) for the signup and signin pages
-
----
-
-## 4. Pages
-
-### Signup.jsx
-
-- why
-  - Structured Multi-Step Form
-  - Security & Validation
-  - Seamless UX (Auto-Login)
-
-```text
-[ Step 1: Email Input ] ──(requestOtp)──► [ Step 2: OTP Input (60s timer) ]
-                                                        │
-                                                 (verifyOtp)
-                                                        │
-                                                        ▼
-[ Redirect to /dashboard ] ◄──(login)─── [ Step 3: Password & Confirm ]
-```
-
-- update the google signup
-
-
-### signinjsx
-
-- why
-  - User Authentication Interface
-  - Smart Post-Login Redirection : if user tap on private link it will go to signin page
-  - Already-Authenticated Check : if user is already logged in - going on private url - then it will bypass it to dashbaored
-- what
-  - Error Formatter (getErrorMessage) : backend error
-    - 401 -> "Incorrect email or password."
-    - 429 -> "Too many attempts. Please wait a bit and try again."
-    - 422/400 -> Detail array ya error string parsing.
-
-```text
-[ User Action: Click Signin ]
-              │
-              ▼
-    [ handleSubmit() ]
-              │
-              ▼
-   [ AuthContext.login() ] ───► Calls authService.signin()
-              │
-              ▼
-     [ client.js Axios ] ───► Memory mein setAccessToken()
-              │
-              ▼
- [ navigate(redirectTo) ] ───► Lands on /dashboard or saved route
-```
-
-### dashboared.jsx
-
-- why
-  - Strict URL Validation
-  - Asynchronous Task Confirmation
-- what
-  - Checks if sourceUrl is valid.
-  - Ensures interests array is not empty (interests.length > 0).
-
-### Landing.jsx
-
-- why
-  - First Impression & Onboarding:
-  - Layout Shift Prevention
-  - Smart Session Awareness:
-
-### notfound.jsx
-
-- why
-  - Graceful Error Handling
-  - Context-Aware Recovery (Smart Redirection)
-  - Catch-All Route Integration
-
-```text
-[ User enters invalid URL e.g. /unknown ]
-                   │
-                   ▼
-       [ App.jsx Route Match ]
-                   │
-                   ▼
-      [ Wildcard Route: path="*" ]
-                   │
-                   ▼
-           [ NotFound.jsx ]
-                   │
-      ┌────────────┴────────────┐
-      ▼                         ▼
-(If logged in)           (If logged out)
-      │                         │
-      ▼                         ▼
-[ Back to dashboard ]    [ Back to home ]
-  (/dashboard)                  (/)
-```
-
----
-
-## Updates log
-
-### 2026-10-08
-
-Setup fixes
-
-- `.env` was empty, so requests went to `/auth/refresh` instead of `/api/v1/auth/refresh` and Vite answered 404. Fixed with `VITE_API_URL=/api/v1` (restart `npm run dev` after editing `.env`).
-- Installed `react-router-dom`, which `main.jsx` needed.
-- Backend paths checked against `/docs`: `usr` (not `user`) routes, and `logout` is a `GET`.
-
-Landing page
-
-- Landing split into small components: `Hero.jsx`, `AlertDemo.jsx`, `Guide.jsx`, `Faq.jsx`. `Landing.jsx` only puts them together.
-- New dark hero (stepped columns that rise on load, title, subtitle, call to action) based on the reference designs.
-- Removed the fake testimonials, stock photos and the "1,000+ users" badge.
-- Copy changed from college notices to any public page, for anyone in any country.
-- Email mock is now an inbox view: the new Notify email on top, older mails blurred, with the opened message below.
-- FAQ answers and the contact email still have `TODO` markers to fill in.
-
-Navbar
-
-- `Navbar.jsx` now takes a `variant` prop (`light` or `dark`) and a `links` prop for section links.
-- Sticky header with a blur, section links (How it works, Examples, FAQ), and Sign in / Get started for logged-out visitors.
-
-Auth pages
-
-- New `AuthLayout.jsx` (same columns and glow as the hero) used by `Signup.jsx` and `Signin.jsx`.
-- Both pages use a see-through glass card and white pill buttons; the logic is unchanged.
-- Signup has a progress bar and a heading for each step.
-- Added `type="button"` to the Google and Resend buttons so they never submit the form.
-- "Continue with Google" is wired on both pages. It does a full-page redirect to `/auth/google`.
-
-Still needed for Google sign-in
-
-- The backend callback must create the user if new, set the refresh cookie (same name `/auth/refresh` reads), and redirect to the frontend instead of returning JSON.
-- Add the redirect URI `http://localhost:5173/api/v1/auth/google/callback` in the Google Cloud console for development.
-
-## Status
-
-### working
-
-- otp singup
-- signin
-
-### updates
-
-- user credetials page after successfull signup
-- add this url - auth/callback - refresh token from coockie -> access token -> redirect to dashboared
-
-
-- AuthCallback.jsx
- - [ User clicks "Continue with Google" ]
-                  │
-                  ▼
-   [ Redirects to Google Consent ]
-                  │
-                  ▼
-[ FastApi Backend: Sets HTTP-Only Refresh Cookie ]
-                  │
-                  ▼
-[ Browser redirected to /auth/callback (AuthCallback.jsx) ]
-                  │
-                  ▼
- [ AuthProvider fires silent refresh /auth/refresh ]
-                  │
-        ┌─────────┴─────────┐
-        ▼                   ▼
-    (Success)           (Failure)
-        │                   │
-        ▼                   ▼
- Navigate to        Navigate to /signin
- /dashboard        with state.error message
-
-
- # SourcesList.jsx
- -
+My original file-by-file learning notes, with extra diagrams and the changelog, are kept in
+[`docs/DEVELOPMENT_NOTES.md`](docs/DEVELOPMENT_NOTES.md).
