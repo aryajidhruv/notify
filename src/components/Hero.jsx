@@ -74,7 +74,7 @@ export default function Hero() {
       {/* 2. Column Stage (Bars sit below the content) */}
       <div
         aria-hidden="true"
-        className="mx-auto mt-8 flex h-28 sm:h-40 max-w-5xl items-end px-4 pointer-events-none"
+        className="mx-auto mt-8 flex h-28 sm:h-40 max-w-5xl items-end px-4 sm:px-6 pointer-events-none"
       >
         {HEIGHTS.map((h, i) => (
           <div

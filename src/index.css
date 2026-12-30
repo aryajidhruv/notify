@@ -1,1 +1,32 @@
 @import "tailwindcss";
+
+/* Theme colours for the signed-in pages. "ink" is the text colour, so
+   text-ink/60, bg-ink/5 and border-ink/15 work in both themes.
+   The defaults are the dark theme, which the public pages also use. */
+@theme inline {
+  --color-ink: var(--ink);
+  --color-inverse: var(--inverse);
+  --color-page: var(--page);
+  --color-panel: var(--panel);
+}
+
+@custom-variant light (&:where([data-theme="light"] *));
+
+:root {
+  --ink: #fff;
+  --inverse: #000;
+  --page: var(--color-neutral-800);
+  --panel: var(--color-neutral-900);
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+[data-theme="light"] {
+  color-scheme: light;
+  --ink: var(--color-neutral-950);
+  --inverse: #fff;
+  --page: var(--color-neutral-100);
+  --panel: #fff;
+}

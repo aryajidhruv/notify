@@ -2,6 +2,8 @@ import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import Button from "./Button";
+import ProfileButton from "./ProfileButton";
+import Icon from "./app/Icon";
 
 // links = [{ label, href }]; variant = "light" | "dark" | "glass"
 // glass = see-through bar that blends into the page background (used on the Dashboard)
@@ -47,14 +49,22 @@ export default function Navbar({ links = [], variant = "light" }) {
     <header className={`sticky top-0 z-40 border-b backdrop-blur ${header}`}>
       <nav
         aria-label="Main"
-        className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-2 sm:gap-4 px-3 sm:px-4"
+        className="mx-auto flex h-16 max-w-5xl items-center justify-between gap-3 px-4 sm:px-6"
       >
-        <Link to={user ? "/dashboard" : "/"} className="text-base sm:text-lg font-semibold shrink-0">
+        <Link to="/" className="flex shrink-0 items-center gap-2 text-base font-semibold sm:text-lg">
+          {/* Same logo as the dashboard sidebar */}
+          <span
+            className={`flex h-8 w-8 items-center justify-center rounded-lg ${
+              dark ? "bg-white text-black" : "bg-gray-900 text-white"
+            }`}
+          >
+            <Icon name="pulse" className="h-4 w-4" />
+          </span>
           Notify
         </Link>
 
         {links.length > 0 && (
-          <ul className="hidden items-center gap-8 text-sm md:flex">
+          <ul className="hidden items-center gap-8 text-sm md:flex lg:absolute lg:left-1/2 lg:-translate-x-1/2">
             {links.map((link) => (
               <li key={link.href}>
                 <a href={link.href} className={linkStyle}>
@@ -65,16 +75,12 @@ export default function Navbar({ links = [], variant = "light" }) {
           </ul>
         )}
 
-        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <div className="flex shrink-0 items-center gap-2 sm:gap-3">
           {user ? (
             <>
-              <span
-                className={`hidden max-w-[150px] sm:max-w-[200px] truncate text-sm sm:block ${
-                  dark ? "text-white/60" : "text-gray-500"
-                }`}
-              >
-                {user.email}
-              </span>
+              <Link to="/dashboard" className={signIn}>
+                Dashboard
+              </Link>
               <Button
                 variant="secondary"
                 loading={loggingOut}
@@ -83,6 +89,7 @@ export default function Navbar({ links = [], variant = "light" }) {
               >
                 Log out
               </Button>
+              <ProfileButton className={dark ? "bg-white text-black" : "bg-gray-900 text-white"} />
             </>
           ) : (
             !loading && (
