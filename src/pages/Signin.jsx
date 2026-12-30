@@ -42,7 +42,8 @@ export default function Signin() {
   const [error, setError] = useState(location.state?.error || "");;
   const [loading, setLoading] = useState(false);
 
-  const redirectTo = location.state?.from?.pathname || "/dashboard";
+  const from = location.state?.from;
+  const redirectTo = from ? from.pathname + from.search : "/dashboard";
 
   if (user) return <Navigate to={redirectTo} replace />;
 
